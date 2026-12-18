@@ -11,3 +11,4 @@ Nearby station measurements are ranked by distance and freshness. PM2.5 is compa
 Use AWS SAM CLI to build and deploy template.yaml, providing the OpenAQ key securely when prompted. Set VITE_API_URL to the resulting API endpoint before building the frontend for Amplify. AWS charges may apply. Do not commit secrets. Test with `python -m pytest` from the root.
 
 This is an initial implementation; live API coverage, AWS deployment and browser integration need verification.
+
