@@ -1,0 +1,6 @@
+import React, {useState} from 'react';
+export default function App(){
+ const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function refresh(){setBusy(true);setError('');try{const r=await fetch(import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000');if(!r.ok) throw Error('Unable to load readings');setData(await r.json());}catch(e){setError(e.message);setData(null);}finally{setBusy(false);}}
+ return <main><header><p>Campus sports planner</p><h1>Clear Air Window</h1><button onClick={refresh} disabled={busy}>{busy?'Loading…':'Compare grounds'}</button></header>{error&&<p role="alert">{error}</p>}{data&&<><section><h2>Preferred candidate</h2><p>{data.preferred?.ground.name || 'No sufficiently reliable reading'}</p><small>{data.note}</small></section><div className="grid">{data.grounds.map(({ground,reading})=><section key={ground.id}><h2>{ground.name}</h2>{reading?<><strong>{reading.pm25} µg/m³ PM2.5</strong><p>Station: {reading.station}</p><p>Distance: {reading.distance_km} km</p><p>Reading age: {reading.age_minutes} min</p><p>Heuristic confidence: {reading.confidence}/100</p><small>{reading.timestamp}</small></>:<p>No recent nearby measurement</p>}</section>)}</div></>}</main>
+}

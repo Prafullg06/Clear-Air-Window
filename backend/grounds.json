@@ -1,0 +1,14 @@
+[
+  {
+    "id": "a",
+    "name": "Example Ground A",
+    "latitude": 18.5204,
+    "longitude": 73.8567
+  },
+  {
+    "id": "b",
+    "name": "Example Ground B",
+    "latitude": 18.5304,
+    "longitude": 73.8667
+  }
+]

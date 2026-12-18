@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  OpenAQKey:
+    Type: String
+    NoEcho: true
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 120
+    CodeUri: backend/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Readings
+Resources:
+  Readings:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: station_id
+          AttributeType: N
+        - AttributeName: timestamp
+          AttributeType: S
+      KeySchema:
+        - AttributeName: station_id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+  Collector:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: collect_handler.handler
+      Environment:
+        Variables:
+          OPENAQ_API_KEY: !Ref OpenAQKey
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref Readings
+      Events:
+        Schedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(60 minutes)
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api_handler.handler
+      Timeout: 25
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref Readings
+      Events:
+        Get:
+          Type: Api
+          Properties:
+            Path: /recommendations
+            Method: get
+Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/recommendations'
