@@ -12,7 +12,7 @@ export async function post(path,body,signal) {
   return data
 }
 
-function SearchField({label,value,onSelect,choices=[],locate,from}) {
+function SearchField({value,onSelect,locate}) {
   const [query,setQuery] = useState('')
   const [matches,setMatches] = useState(null)
   const [status,setStatus] = useState('')
@@ -48,25 +48,25 @@ function SearchField({label,value,onSelect,choices=[],locate,from}) {
       if (!controller.signal.aborted) setStatus(error.message)
     }
   }
-  const options = matches ?? (query ? [] : choices)
+  const options = matches ?? []
   return <form className="place" onSubmit={submit}
     onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) close()}}
     onKeyDown={e=>{if(e.key==='Escape') {close();e.target.blur()}}}>
-    <div className="row"><label htmlFor={label}>{label}</label>{locate}</div>
+    <div className="row"><label htmlFor="location">Your location</label>{locate}</div>
     <div className="inputbox">
-      {locate ? <Crosshair size={18}/> : <MapPin size={18}/>}
-      <input ref={input} id={label} autoComplete="off" maxLength={160} value={open ? query : value?.name || ''}
+      <Crosshair size={18}/>
+      <input ref={input} id="location" autoComplete="off" maxLength={160} value={open ? query : value?.name || ''}
         placeholder={open?'Place name or latitude, longitude':'Search a place or drop a pin'}
         onFocus={()=>setOpen(true)}
         onChange={e=>{request.current?.abort();setQuery(e.target.value);setOpen(true);setMatches(null);setStatus('')}}/>
-      <button aria-label={'Search '+label} type="submit" onMouseDown={e=>e.preventDefault()}><Search size={18}/></button>
+      <button aria-label="Search your location" type="submit" onMouseDown={e=>e.preventDefault()}><Search size={18}/></button>
     </div>
     {open && (status || options.length>0) && <div className="results">
       {status && <p role="status">{status}</p>}
       {options.map((place,i)=><button type="button" key={i} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(place)}>
         <MapPin size={15}/><span>{place.name}{place.kind && <em> · {place.kind}</em>}
           {place.region && <small>{place.region}</small>}
-          <small>{place.latitude.toFixed(5)}, {place.longitude.toFixed(5)}{from && ' · '+displayDistance(from,place)+' away'}</small>
+          <small>{place.latitude.toFixed(5)}, {place.longitude.toFixed(5)}</small>
         </span>
       </button>)}
     </div>}
@@ -129,13 +129,13 @@ function RouteMap({from,to,pin,onPin,grounds,onChoose}) {
     return ()=>{group.remove()}
   },[from,to,grounds,onChoose])
   return <div className={'mapbox '+(pin?'pinning':'')}>
-    <div ref={host} className="map" aria-label="Interactive map of your starting point and destination"/>
+    <div ref={host} className="map" aria-label="Interactive map of your location and nearby grounds"/>
     {failed && <span className="map-warning">Map unavailable. You can still search and measure.</span>}
   </div>
 }
 
-export default function PlacePicker({from,setFrom,to,setTo,choices,nearby,radius,setRadius,grounds}){
-  const [pin,setPin]=useState('')
+export default function PlacePicker({from,setFrom,to,setTo,radius,setRadius,grounds}){
+  const [pin,setPin]=useState(false)
   const [message,setMessage]=useState('')
   const [locating,setLocating]=useState(false)
   const locationRequest=useRef(0)
@@ -144,13 +144,12 @@ export default function PlacePicker({from,setFrom,to,setTo,choices,nearby,radius
     setLocating(false)
     setMessage('')
     setFrom(point)
-    setPin('')
+    setPin(false)
   }
-  function end(point){setPin('');setTo(point)}
   function locate(){
     if(!navigator.geolocation) return setMessage('Location is unavailable. Search for your starting point or drop a pin.')
     const id=++locationRequest.current
-    setPin('')
+    setPin(false)
     setLocating(true)
     setMessage('')
     navigator.geolocation.getCurrentPosition(({coords})=>{
@@ -162,31 +161,30 @@ export default function PlacePicker({from,setFrom,to,setTo,choices,nearby,radius
       setMessage((error.code===1?'Location access is off.':'Could not find your location.')+' Search or drop a starting pin instead.')
     },{enableHighAccuracy:true,timeout:12000,maximumAge:30000})
   }
-  return <section className={'planner panel '+(nearby?'finder':'')}>
+  return <section className="planner panel finder">
     <div className="controls">
-      <SearchField label={nearby?'Your location':'From'} value={from} onSelect={start}
+      <SearchField value={from} onSelect={start}
         locate={<button type="button" className="locate" onClick={locate} disabled={locating}><LocateFixed size={16}/>{locating?'Locating…':'Use my location'}</button>}/>
       {message && <p className="warning" role="alert">{message}</p>}
-      {nearby ? <>
-        <div className="radius"><span>Search radius</span>
-          {[5,15,25].map(km=><button key={km} aria-pressed={radius===km} onClick={()=>setRadius(km)}>{km} km</button>)}
-        </div>
-        <p className="privacy">Choose a search result or pin your location. The app server receives your starting point to find nearby grounds.</p>
-      </> : <SearchField label="To" value={to} onSelect={end} choices={choices} from={from}/>}
-      {(!nearby || from) &&
+      <div className="radius"><span>Search radius</span>
+        {[5,15,25].map(km=><button key={km} aria-pressed={radius===km} onClick={()=>setRadius(km)}>{km} km</button>)}
+      </div>
+      <p className="privacy">Choose a search result or pin your location. The app server receives your starting point to find nearby grounds.</p>
+      {from &&
       <div className="distance" aria-live="polite">
-        <MoveHorizontal size={22}/><div><small>{nearby ? to?.name || 'Starting point' : 'Straight-line distance'}</small>
-        {from && to ? <strong>{displayDistance(from,to)}{nearby && <small>straight-line distance</small>}</strong> : <p>{nearby?from.name:'Set your starting point to measure.'}</p>}
-        {from?.accuracy!=null && <small>Location accuracy ±{Math.round(from.accuracy)} m</small>}</div>
-        {from && <button aria-label="Clear starting point" onClick={()=>start(null)}><X size={17}/></button>}
+        <MoveHorizontal size={22}/><div><small>{to?.name || 'Starting point'}</small>
+        {to ? <strong>{displayDistance(from,to)}<small>straight-line distance</small></strong> : <p>{from.name}</p>}
+        {from.accuracy!=null && <small>Location accuracy ±{Math.round(from.accuracy)} m</small>}</div>
+        <button aria-label="Clear starting point" onClick={()=>start(null)}><X size={17}/></button>
       </div>}
     </div>
     <div className="maparea">
-      <RouteMap from={from} to={to} pin={pin} onPin={pin==='From'?start:end} grounds={grounds} onChoose={setTo}/>
-      <div className="pinbuttons">{(nearby?['From']:['From','To']).map((type,i)=>
-        <button key={type} aria-pressed={pin===type} onClick={()=>setPin(pin===type?'':type)}>
-          <b>{i?'B':'A'}</b>{pin===type?'Tap map to set pin':i?'Pin destination':'Pin start'}
-        </button>)}</div>
+      <RouteMap from={from} to={to} pin={pin} onPin={start} grounds={grounds} onChoose={setTo}/>
+      <div className="pinbuttons">
+        <button aria-pressed={pin} onClick={()=>setPin(!pin)}>
+          <b>A</b>{pin?'Tap map to set pin':'Pin start'}
+        </button>
+      </div>
     </div>
   </section>
 }

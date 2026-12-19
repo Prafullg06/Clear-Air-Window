@@ -1,8 +1,9 @@
+import json
 from datetime import datetime, timezone
 from unittest import TestCase
 from unittest.mock import patch
 
-from backend.nearby import find_nearby, ranking, screen, shortlist, venue
+from backend.nearby import conditions, find_nearby, ranking, screen, shortlist, venue
 
 NOW = datetime.now(timezone.utc)
 WEATHER = dict(time=NOW.timestamp(), weather_code=1, visibility=8000)
@@ -69,3 +70,17 @@ class NearbyTests(TestCase):
         station=dict(GOOD,id=1,sensor=4,time=NOW)
         conditions.return_value=([station],[dict(WEATHER,weather_code=45),WEATHER],[AIR,AIR],[],NOW.isoformat())
         self.assertEqual(find_nearby(FIELD,5,"test")["best"],"way/3")
+
+    @patch("backend.nearby.model", return_value=[{}])
+    @patch("backend.nearby.OpenAQ.stations", return_value=[])
+    @patch("backend.nearby.discover", return_value=([FIELD], False))
+    def test_cached_missing_readings_are_not_fabricated(self, discover, stations, model):
+        conditions.cache_clear()
+        self.addCleanup(conditions.cache_clear)
+        with patch("backend.nearby.time.time", return_value=900):
+            for _ in range(2):
+                result = find_nearby(FIELD, 5, "test-secret")
+                self.assertIsNone(result["best"])
+                self.assertIsNone(result["grounds"][0].get("pm25"))
+                self.assertNotIn("test-secret", json.dumps(result))
+        stations.assert_called_once()

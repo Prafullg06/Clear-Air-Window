@@ -1,12 +1,10 @@
 from datetime import datetime, timedelta, timezone
-import json
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
 from backend.openaq_client import latest, OpenAQ, ServiceError
-from backend.recommendation import compare, distance, profile
-import server
+from backend.recommendation import compare, distance
 
 NOW = datetime(2026, 12, 18, 10, tzinfo=timezone.utc)
 GROUND = dict(name="Test oval", latitude=0, longitude=0)
@@ -49,12 +47,6 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual([g["pm25"] for g in results], [0, 0])
         self.assertGreater(results[0]["confidence"], results[1]["confidence"])
 
-    def test_profile_requires_distinct_complete_days(self):
-        records = [(NOW-timedelta(days=d), d) for d in [0, 1, 1, 2, 8]]
-        self.assertIsNone(profile(records, NOW)[9]["value"])
-        records.append((NOW-timedelta(days=3), 3))
-        self.assertEqual(profile(records, NOW)[9], dict(hour=15, days=3, value=2))
-
 
 class OpenAQTests(unittest.TestCase):
     def test_matches_sensors_and_times(self):
@@ -76,22 +68,9 @@ class OpenAQTests(unittest.TestCase):
         self.assertNotIn("sample-key", req.full_url)
         self.assertEqual(req.get_header("X-api-key"), "sample-key")
 
-    def test_deduplicate_stations_and_parse_history(self):
+    def test_deduplicate_stations(self):
         client = OpenAQ("test")
-        rows = [dict(parameter=PM, value=15, period={"datetimeFrom": {"utc": NOW.isoformat()}})]
-        with patch.object(client, "get", side_effect=[[LOCATION], [LOCATION], [measurement(19)], rows]) as get:
+        with patch.object(client, "get", side_effect=[[LOCATION], [LOCATION], [measurement(19)]]) as get:
             self.assertEqual(len(client.stations([GROUND, GROUND], NOW)), 1)
-            self.assertEqual(client.history(4, NOW), [(NOW, 15)])
             self.assertEqual([c.args[0] for c in get.call_args_list],
-                             ["locations", "locations", "locations/1/latest", "sensors/4/hours"])
-
-    @patch("server.api_key", return_value="test-secret")
-    @patch("server.OpenAQ.stations", return_value=[])
-    def test_live_mode_never_invents_readings_or_exposes_key(self, fetch, key):
-        server.cache.clear()
-        response = server.dashboard()
-        self.assertFalse(response["demo"])
-        self.assertTrue(all(g["reason"] for g in response["grounds"]))
-        self.assertNotIn("test-secret", json.dumps(response))
-        server.dashboard()
-        fetch.assert_called_once()
+                             ["locations", "locations", "locations/1/latest"])

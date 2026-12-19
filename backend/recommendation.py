@@ -1,13 +1,9 @@
-"""Compare station evidence and typical practice hours in India."""
-from datetime import timezone, timedelta
+"""Match nearby grounds to recent monitoring station readings."""
 from math import asin, cos, radians, sin, sqrt, isfinite
-from statistics import mean
 
-IST = timezone(timedelta(hours=5, minutes=30))
 MAX_KM = 10
 MAX_MINUTES = 240
 MIN_SCORE = 60
-HOURS = range(6, 19)
 
 
 def distance(a, b):
@@ -50,17 +46,3 @@ def compare(grounds, stations, now):
         results.append(dict(**ground, **best))
     return sorted(results, key=lambda r: (bool(r["reason"]), r.get("pm25", float("inf")),
                                           -r.get("confidence", 0)))
-
-
-def profile(samples, now):
-    """One observation per day and local hour, using the last 7 complete days."""
-    today = now.astimezone(IST).date()
-    buckets = {h: {} for h in HOURS}
-    for timestamp, value in samples:
-        local = timestamp.astimezone(IST)
-        if (valid(value) and local.hour in HOURS and
-                1 <= (today - local.date()).days <= 7):
-            buckets[local.hour][local.date()] = value
-    return [dict(hour=h, days=len(days),
-                 value=round(mean(days.values()), 1) if len(days) >= 3 else None)
-            for h, days in buckets.items()]

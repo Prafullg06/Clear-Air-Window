@@ -19,7 +19,7 @@ def event(path, method="GET", body="", auth=AUTH):
 
 class AwsAdapterTests(unittest.TestCase):
     def test_auth_required(self):
-        for url in ("/", "/api/dashboard", "/api/nearby", "/api/grounds", "/wind.svg"):
+        for url in ("/", "/api/search", "/api/nearby", "/wind.svg"):
             for auth in ("", "Bearer x", "Basic ???", "Basic dGVhbTph"):
                 r = aws_handler.serve(event(url, auth=auth), CONFIG)
                 self.assertEqual(r["statusCode"], 401)
@@ -29,6 +29,10 @@ class AwsAdapterTests(unittest.TestCase):
     def test_denies_private_paths(self):
         for path in ("/server.py", "/.env", "/../server.py", "/private/settings.json"):
             self.assertEqual(aws_handler.serve(event(path), CONFIG)["statusCode"], 404)
+
+    def test_removed_endpoints_return_not_found(self):
+        for path, method in [("/api/grounds", "GET"), ("/api/dashboard", "GET"), ("/api/place", "POST")]:
+            self.assertEqual(aws_handler.serve(event(path, method), CONFIG)["statusCode"], 404)
 
     def test_post_validation(self):
         ev = event("/api/nearby", "POST", '{"name":"Town","latitude":18,"longitude":73,"radius":6}')

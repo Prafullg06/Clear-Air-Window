@@ -80,7 +80,7 @@ export default function Nearby({details,time}){
   const current=grounds?.find(g=>g.venueId===selected?.venueId) || grounds?.[0]
   const monitors=new Set(grounds?.map(g=>g.stationId).filter(Boolean))
   return <>
-    <PlacePicker nearby from={from} setFrom={p=>{reset();setFrom(p && {...p})}}
+    <PlacePicker from={from} setFrom={p=>{reset();setFrom(p && {...p})}}
       to={current} setTo={select} grounds={grounds} radius={radius}
       setRadius={r=>{if(r!==radius){reset();setRadius(r)}}}/>
     {!from && <section className="banner current intro">
@@ -97,7 +97,7 @@ export default function Nearby({details,time}){
       </div>
       {result.warnings.map(w=><p className="warning" key={w}>{w}</p>)}
       {!grounds.length ? <div className="panel"><h2>No mapped grounds found</h2>
-        <p>{radius<25?'Try a wider radius or pin a nearby area.':'Try another starting point or look up a known ground in Manual comparison.'}</p></div>
+        <p>{radius<25?'Try a wider radius or pin a nearby area.':'Try another starting point or pin a different area on the map.'}</p></div>
       : <>
         <Advice data={result}/>
         <div className="columns nearby-columns">

@@ -16,7 +16,7 @@ from server import api_key
 
 ROOT = Path(__file__).resolve().parent
 ARCHIVE = ROOT / "release" / "clear-air-window.zip"
-BACKEND = ["credentials.py", "demo.py", "grounds.json", "nearby.py", "openaq_client.py",
+BACKEND = ["credentials.py", "nearby.py", "openaq_client.py",
            "places.py", "recommendation.py"]
 
 
@@ -82,7 +82,7 @@ def verify(url, region):
         if exc.code != 401:
             raise
     auth = "Basic " + base64.b64encode(("team:" + password()).encode()).decode()
-    for path, payload in [("/", None), ("/api/grounds", None),
+    for path, payload in [("/", None),
                           ("/api/nearby", dict(name="Pune", latitude=18.52137,
                                                 longitude=73.85451, radius=5))]:
         req = Request(url.rstrip("/") + path, json.dumps(payload).encode() if payload else None,

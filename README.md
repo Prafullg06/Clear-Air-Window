@@ -1,6 +1,6 @@
 # Clear Air Window
 
-Compare nearby cricket grounds using PM2.5 measurements and explore practice times based on recent hourly averages in India. This version runs locally with Python and React. No AWS account is needed.
+Find nearby cricket grounds in India and check air quality, fog, visibility and distance. The React interface and Python server run locally without an AWS account.
 
 For the protected AWS demo, see the [deployment guide](deploy/README.md).
 
@@ -25,45 +25,34 @@ The app checks [Open-Meteo visibility and weather codes](https://open-meteo.com/
 
 The [screening logic](backend/nearby.py) withholds a pick if it detects fog, adverse weather, visibility below 2 km, regional US AQI above 100, PM2.5 above 35 µg/m³ or PM10 above 100 µg/m³. A pick also requires a recent qualifying station PM2.5 reading, adequate weather and regional air data, and evidence of cricket use. It ranks qualifying venues by [US AQI category](https://www.airnow.gov/aqi/aqi-basics/), then AQI and PM2.5 in bands of five, then visibility at least 5 km and finally distance. The US scale differs from the Indian AQI. These app filters do not establish safe exposure limits. Check local advisories and on-site conditions. The finder does not assess every playing hazard.
 
-## Manual comparison
-
-Select **Manual comparison** to compare named destinations or inspect historical practice windows.
-
-1. Choose **Use my location** for a single location fix, or set **From** by search, coordinates or **Pin start**. If location permission is unavailable, the other methods still work.
-2. In **To**, enter a place and city, press Enter and select a result. Alternatively paste decimal coordinates such as `18.51503, 73.84108`, or click **Pin destination** and tap the map.
-3. The map displays A and B. The distance in metres or kilometres follows the shortest arc on a spherical Earth. Road distance and travel time can differ. A city result may represent the city centre. Use a pin for an exact ground.
-4. The destination panel shows the separate distance between B and the selected monitor. Distance calculation works even without nearby air readings. Reloading resets the selection. You can replace the three starting Pune grounds in [backend/grounds.json](backend/grounds.json).
-
-In manual mode the browser calculates distance. The map loads visible tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright). Explicit text searches go to [Photon](https://github.com/komoot/photon) through the local server. Recent searches are cached in memory. Avoid searching for private addresses. The public search service is intended for occasional use. Use a dedicated geocoder before deploying at scale.
+On the map, A marks the starting point and B marks the selected ground. Select another result in the list or tap its numbered marker to view its distance and readings. Road distances can be longer. The map loads tiles from OpenStreetMap. The server sends place searches to [Photon](https://github.com/komoot/photon) and caches recent results in memory.
 
 ## Connect OpenAQ
 
-On Windows run `python -m backend.credentials` to save or replace the key with hidden input. It is encrypted for your Windows account and stored in `%LOCALAPPDATA%\ClearAirWindow\openaq.dpapi` outside this project. The backend checks the environment first, followed by a local .env file and then the encrypted key. Without a key only manual mode simulates readings. Nearby search never recommends a ground from simulated data. For a session-only key, stop the existing server and use PowerShell 7 in the same folder.
+On Windows run `python -m backend.credentials` to save or replace the key with hidden input. It is encrypted for your Windows account and stored in `%LOCALAPPDATA%\ClearAirWindow\openaq.dpapi` outside this project. The backend checks the environment first, followed by a local .env file and then the encrypted key. Without a key you can search for grounds, but the app cannot verify station readings or recommend a ground. For a session-only key, stop the existing server and use PowerShell 7 in the same folder.
 
 ```powershell
 $env:OPENAQ_API_KEY = Read-Host 'OpenAQ API key' -MaskInput
 python server.py
 ```
 
-Check that the badge reads **OpenAQ**. The backend sends destination coordinates to OpenAQ to find stations. Keep your key private. It never belongs in a React file or a Git commit. Failed requests show an error and missing coverage stays empty.
+The backend sends ground coordinates to OpenAQ to find stations. Keep your key private. It never belongs in a React file or a Git commit. Failed requests show an error and missing coverage stays empty.
 
 ## Reading the results
 
-- The headline shows the selected destination’s latest PM2.5 concentration in µg/m³, including an explicit warning if the reading is stale or confidence is low. Compare places shows recently viewed destinations. Select a ground below to change the chart and click its name above the chart to inspect the station. PM10 appears only when its timestamp matches PM2.5.
+- Select a ground to see fog, visibility, regional US AQI, modelled particulates and local measurements. When a monitor is available, open **Station details** for its provider, reading time and confidence score. PM10 appears only when its timestamp matches PM2.5.
 - The Python client searches within 10 km of each ground and collects the three nearest fixed PM2.5 monitors per search, sharing candidates across grounds. Requests for the same station are combined. The five-minute cache is local to the running server.
 - [The scoring rules](backend/recommendation.py) give up to 50 points for proximity and 50 for freshness. Points fall linearly with distance and age. Readings at least four hours old, beyond 10 km or scoring below 60 are excluded. Confidence describes the evidence available, not a probability. Several grounds can share one station.
-- The chart shows means for each hour from 6 AM through 6 PM IST over the previous seven complete days. Hours with fewer than three reporting days are omitted. The dark bars mark the consecutive block with the lowest mean for the selected duration, with earlier hours winning ties.
-- A low relative reading does not establish safe conditions. The chart describes past patterns and cannot forecast the next session. Check local advisories before practice.
 
 ## Project files
 
 | File | Purpose |
 | --- | --- |
-| [server.py](server.py) | Serve the compiled UI and GET /api/dashboard on loopback |
-| [backend/openaq_client.py](backend/openaq_client.py) | Authenticate, find monitors, match sensors and fetch hourly observations |
-| [backend/demo.py](backend/demo.py) | Generate clearly labelled sample data |
-| [src/main.jsx](src/main.jsx) | Render the comparison, chart and station details |
+| [server.py](server.py) | Serve the UI and handle `/api/search` and `/api/nearby` locally |
+| [backend/openaq_client.py](backend/openaq_client.py) | Authenticate, find monitors, match sensors and fetch recent readings |
+| [backend/nearby.py](backend/nearby.py) | Find, screen and rank nearby venues |
+| [src/Nearby.jsx](src/Nearby.jsx) | Show nearby grounds and current conditions |
 | [src/style.css](src/style.css) | Desktop and mobile layouts |
 | [tests/test_recommendation.py](tests/test_recommendation.py) | Test scoring and OpenAQ response handling offline |
 
-The integration follows OpenAQ v3 documentation for [authentication](https://docs.openaq.org/using-the-api/api-key), [stations](https://docs.openaq.org/resources/locations), [latest values](https://docs.openaq.org/resources/latest) and [hourly measurements](https://docs.openaq.org/resources/measurements). Check provider attribution and licensing before publishing live readings.
+The integration follows OpenAQ v3 documentation for [authentication](https://docs.openaq.org/using-the-api/api-key), [stations](https://docs.openaq.org/resources/locations) and [latest values](https://docs.openaq.org/resources/latest). Check provider attribution and licensing before publishing live readings.

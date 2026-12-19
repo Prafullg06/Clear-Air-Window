@@ -31,11 +31,10 @@ class PlaceTests(unittest.TestCase):
         request.assert_called_once()
         self.assertIsNone(request.call_args.args[0].get_header("X-api-key"))
 
-    @patch("server.api_key", return_value="fake-key")
-    @patch("server.OpenAQ.stations", return_value=[])
-    def test_cache_distinguishes_destinations(self, stations, key):
-        server.cache.clear()
-        for lng in (73, 74, 73):
-            answer = server.dashboard(dict(campus="Test", grounds=[dict(name="Place",latitude=15,longitude=lng)]))
-            self.assertEqual(answer["grounds"][0]["longitude"], lng)
-        self.assertEqual(stations.call_count, 2)
+    @patch("server.search", return_value=[])
+    def test_search_route(self, lookup):
+        self.assertEqual(server.handle_post("/api/search", {"query": "  Pune "}, "key"), {"places": []})
+        lookup.assert_called_once_with("Pune")
+
+    def test_only_finder_routes(self):
+        self.assertEqual(set(server.POST_ROUTES), {"/api/search", "/api/nearby"})

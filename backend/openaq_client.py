@@ -1,5 +1,5 @@
 """OpenAQ v3 client. Authentication and station searches stay on the server."""
-from datetime import datetime, timedelta
+from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 import json
 import unicodedata
 
-from .recommendation import distance, valid, IST, MAX_KM
+from .recommendation import distance, valid, MAX_KM
 
 
 class ServiceError(Exception):
@@ -107,17 +107,3 @@ class OpenAQ:
 
         with ThreadPoolExecutor(max_workers=3) as pool:
             return [s for s in pool.map(read, candidates.values()) if s]
-
-    def history(self, sensor, now):
-        end = now.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0)
-        rows = self.get(f"sensors/{sensor}/hours", limit=200,
-                        datetime_from=(end - timedelta(days=7)).isoformat(),
-                        datetime_to=end.isoformat())
-        samples = []
-        for row in rows:
-            try:
-                if particulate(row["parameter"]) == "pm25" and not (row.get("flagInfo") or {}).get("hasFlags"):
-                    samples.append((timestamp(row["period"]["datetimeFrom"]), row["value"]))
-            except (KeyError, ValueError, TypeError, AttributeError):
-                continue
-        return samples

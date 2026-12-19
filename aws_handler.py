@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import time
 
-from server import dashboard, handle_post, presets, ServiceError
+from server import handle_post, POST_ROUTES, ServiceError
 
 WEB = Path(__file__).parent / "dist"
 TYPES = {".html": "text/html; charset=utf-8", ".svg": "image/svg+xml",
@@ -59,16 +59,12 @@ def serve(event, config):
     method = event["requestContext"]["http"]["method"]
     path = event["rawPath"]
     if method == "GET":
-        if path == "/api/grounds":
-            return response(200, presets())
-        if path == "/api/dashboard":
-            return response(200, dashboard(key=config["openaq"]))
         asset = ASSETS.get("/index.html" if path == "/" else path)
         if asset:
             return {"statusCode": 200, "isBase64Encoded": True,
                     "headers": {**HEADERS, "content-type": TYPES[asset.suffix]},
                     "body": base64.b64encode(asset.read_bytes()).decode("ascii")}
-    if method == "POST" and path in ("/api/search", "/api/place", "/api/nearby"):
+    if method == "POST" and path in POST_ROUTES:
         host = event["requestContext"]["domainName"]
         if headers.get("origin", "https://" + host) != "https://" + host:
             return response(403, {"error": "Invalid origin."})

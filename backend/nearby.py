@@ -86,7 +86,7 @@ def discover(lat, lon, radius, day):
                 continue
         if complete:
             return places, True
-        raise ServiceError("The ground map is unavailable. Retry or use manual comparison.")
+        raise ServiceError("The ground map is unavailable. Try again in a few minutes.")
 
 
 def shortlist(origin, venues, radius):
