@@ -15,6 +15,8 @@ npm.cmd start
 
 Open [the dashboard](http://127.0.0.1:8765/). Press Ctrl+C to stop the server. After the initial build, `python server.py` starts the existing build. After changing the frontend, run `npm.cmd run build` and reload the page. Run `npm.cmd test` for the offline tests. Python uses only the standard library.
 
+If another copy is already running on port 8765, run `python server.py --port 8766` after building and open [the second local preview](http://127.0.0.1:8766/).
+
 ## Find nearby cricket grounds
 
 The starting screen searches India for nearby grounds from a single location. Type a town or neighbourhood and press Enter, then select a search result. You can also paste coordinates, pin your starting point or choose **Use my location**. Start with 15 km and switch to 5 or 25 km if needed. For a city search, distance starts at the mapped point for that city.

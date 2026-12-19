@@ -48,7 +48,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path not in POST_ROUTES:
             return self.send_error(404)
         host = self.headers.get("Host")
-        if (host not in ("127.0.0.1:8765", "localhost:8765")
+        port = self.server.server_port
+        if (host not in (f"127.0.0.1:{port}", f"localhost:{port}")
                 or self.headers.get("Origin", "http://" + host) != "http://" + host
                 or self.headers.get_content_type() != "application/json"):
             return self.send_error(403)
@@ -74,5 +75,14 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Clear Air Window at http://127.0.0.1:8765", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    import argparse
+
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--port", type=int, default=8765)
+    args = cli.parse_args()
+    # On Windows, address reuse can silently share the port with an older build.
+    if os.name == "nt":
+        ThreadingHTTPServer.allow_reuse_address = False
+    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+        print(f"Clear Air Window at http://127.0.0.1:{server.server_port}", flush=True)
+        server.serve_forever()
